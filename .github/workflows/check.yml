@@ -1,0 +1,21 @@
+name: Check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check app.js
+      - run: node --test
+      - name: Install browser test tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ui"
+          "$RUNNER_TEMP/ui/bin/pip" install "playwright>=1.50,<2"
+          "$RUNNER_TEMP/ui/bin/playwright" install chromium --only-shell
+      - name: Test local browser interactions
+        run: '"$RUNNER_TEMP/ui/bin/python" checks/browser_smoke.py'
