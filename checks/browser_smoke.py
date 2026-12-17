@@ -41,7 +41,13 @@ def exercise(page):
     page.click("#reset")
     for width in (320, 390, 768, 1024):
         page.set_viewport_size({"width": width, "height": 844})
-        page.wait_for_function("document.documentElement.scrollWidth <= innerWidth")
+        # Allow the chart's ResizeObserver to finish without dynamic string evaluation.
+        bounds = page.evaluate("""() => new Promise(resolve => {
+            requestAnimationFrame(() => requestAnimationFrame(() =>
+                resolve([document.documentElement.scrollWidth, window.innerWidth])
+            ))
+        })""")
+        assert bounds[0] <= bounds[1], f"Horizontal overflow at {width}px: {bounds}"
     assert not errors, errors
 
 
